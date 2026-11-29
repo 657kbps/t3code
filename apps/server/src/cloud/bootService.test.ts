@@ -373,7 +373,12 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
       ) {
         yield* fs.writeFileString(statePath, control.stateAfterStop).pipe(Effect.orDie);
       }
-      if (control.launchd !== undefined && input.command === "launchctl") {
+      if (
+        control.launchd !== undefined &&
+        input.command === "launchctl" &&
+        // `print-disabled` is the persisted override list, which `control.enabled` already models.
+        input.args[0] !== "print-disabled"
+      ) {
         return {
           ...processOutput,
           code: ChildProcessSpawner.ExitCode(failed ? 1 : launchctl(control.launchd, input.args)),
@@ -1627,7 +1632,7 @@ process.disconnect();
         installedVersion: "1.2.3",
         problems: [],
       });
-      control.active = false;
+      control.launchd = { loaded: false };
       control.enabled = false;
       expect(yield* service.status).toMatchObject({
         current: false,
