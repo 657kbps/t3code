@@ -14,7 +14,7 @@ import { ListRowLayout } from "../../components/ui/ListRowLayout";
 import { Progress } from "../../components/ui/Progress";
 import { RowPressable } from "../../components/ui/RowPressable";
 import { MOBILE_MOTION } from "../../lib/designTokens";
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes } from "@t3tools/shared/formatBytes";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { appReleasePageUrl } from "../updates/app-release";
 import { AppReleaseController, type AppUpdateState } from "../updates/app-release-controller";
@@ -72,7 +72,7 @@ function ReleaseNotesRow({ version }: { readonly version: string }) {
     <View className="border-t border-border-subtle">
       <RowPressable
         accessibilityRole="link"
-        accessibilityLabel={gt("Release notes")}
+        accessibilityLabel={gt`Release notes`}
         onPress={() => void tryOpenExternalUrl(appReleasePageUrl(version))}
         android_ripple={{ color: rippleStyle.backgroundColor }}
         unstable_pressDelay={Platform.OS === "android" ? 50 : undefined}
@@ -80,7 +80,7 @@ function ReleaseNotesRow({ version }: { readonly version: string }) {
       >
         <ListRowLayout
           icon="doc.text"
-          label={gt("Release notes")}
+          label={gt`Release notes`}
           detail="GitHub"
           accessory={
             <SymbolView
@@ -116,29 +116,27 @@ export function AppUpdatesSection({ currentVersion }: { readonly currentVersion:
 
   const footer =
     state.status === "ready"
-      ? gt(
-          "If Android asks for permission to install unknown apps, allow it and tap Install now again.",
-        )
+      ? gt`If Android asks for permission to install unknown apps, allow it and tap Install now again.`
       : state.status === "failed" && state.uri !== undefined
-        ? gt("Allow T3 Code to install unknown apps in Android settings, then tap Retry install.")
+        ? gt`Allow T3 Code to install unknown apps in Android settings, then tap Retry install.`
         : undefined;
 
   return (
     <SettingsSection
-      title={gt("Updates")}
+      title={gt`Updates`}
       // A pressable text rather than Button: Button's minimum height would make the header row
       // taller than its title, and it would collapse again whenever the action is unavailable.
       trailing={
         showTrailingCheckAgain ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt("Check again")}
+            accessibilityLabel={gt`Check again`}
             hitSlop={14}
             onPress={() => void controller.check(currentVersion)}
             className="pr-2 active:opacity-60 android:pr-4"
           >
             <Text textRole="footnote" className="font-t3-medium text-primary-text">
-              {gt("Check again")}
+              {gt`Check again`}
             </Text>
           </Pressable>
         ) : undefined
@@ -169,10 +167,10 @@ function AppUpdateCardBody({
         <UpdateStatusBadge tone="loading" />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text textRole="body" className="font-t3-medium text-foreground">
-            {gt("Checking for updates…")}
+            {gt`Checking for updates…`}
           </Text>
           <Text textRole="footnote" className="text-foreground-muted tabular-nums">
-            {gt("Current version {version}", { version: currentVersion })}
+            {gt`Current version ${{ version: currentVersion }}`}
           </Text>
         </View>
       </View>
@@ -185,10 +183,10 @@ function AppUpdateCardBody({
         <UpdateStatusBadge tone="success" icon="checkmark.circle.fill" />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text textRole="body" className="font-t3-medium text-foreground">
-            {gt("You’re up to date")}
+            {gt`You’re up to date`}
           </Text>
           <Text textRole="footnote" className="text-foreground-muted tabular-nums">
-            {gt("Version {version} is the latest release.", { version: currentVersion })}
+            {gt`Version ${{ version: currentVersion }} is the latest release.`}
           </Text>
         </View>
       </View>
@@ -204,7 +202,7 @@ function AppUpdateCardBody({
             <View className="min-w-0 flex-1 gap-1">
               <View className="flex-row flex-wrap items-center gap-2">
                 <Text textRole="body" className="font-t3-semibold text-foreground">
-                  {gt("Update available")}
+                  {gt`Update available`}
                 </Text>
                 <StatusPill
                   label={`v${state.update.version}`}
@@ -221,7 +219,7 @@ function AppUpdateCardBody({
           <Button
             tone="primary"
             icon="tray.and.arrow.down"
-            label={gt("Download & install")}
+            label={gt`Download & install`}
             fullWidth
             onPress={() => void controller.downloadAndInstall(state.update)}
           />
@@ -236,14 +234,14 @@ function AppUpdateCardBody({
     const byteSummary =
       state.bytesWritten !== undefined && state.totalBytes !== undefined && state.totalBytes > 0
         ? `${formatBytes(state.bytesWritten)} / ${formatBytes(state.totalBytes)}`
-        : gt("Preparing download…");
+        : gt`Preparing download…`;
     return (
       <View className="gap-3 p-4">
         <View className="flex-row items-center gap-3.5">
           <UpdateStatusBadge tone="update" icon="tray.and.arrow.down" />
           <View className="min-w-0 flex-1 gap-0.5">
             <Text textRole="body" className="font-t3-semibold text-foreground">
-              {gt("Downloading update…")}
+              {gt`Downloading update…`}
             </Text>
             <Text textRole="footnote" className="text-foreground-muted tabular-nums">
               {`v${state.update.version}`}
@@ -255,14 +253,14 @@ function AppUpdateCardBody({
             </Text>
           ) : null}
         </View>
-        <Progress value={state.fraction} label={gt("Downloading update…")} />
+        <Progress value={state.fraction} label={gt`Downloading update…`} />
         <View className="flex-row flex-wrap items-center justify-between gap-2">
           <Text textRole="footnote" className="text-foreground-muted tabular-nums">
             {byteSummary}
           </Text>
           <Button
             tone="text"
-            label={gt("Cancel")}
+            label={gt`Cancel`}
             onPress={() => controller.cancelDownload(state.update)}
           />
         </View>
@@ -276,10 +274,10 @@ function AppUpdateCardBody({
         <UpdateStatusBadge tone="loading" />
         <View className="min-w-0 flex-1 gap-0.5">
           <Text textRole="body" className="font-t3-semibold text-foreground">
-            {gt("Opening installer…")}
+            {gt`Opening installer…`}
           </Text>
           <Text textRole="footnote" className="text-foreground-muted">
-            {gt("Confirm installation in the Android system dialog.")}
+            {gt`Confirm installation in the Android system dialog.`}
           </Text>
         </View>
       </View>
@@ -294,17 +292,17 @@ function AppUpdateCardBody({
             <UpdateStatusBadge tone="success" icon="checkmark.circle.fill" />
             <View className="min-w-0 flex-1 gap-0.5">
               <Text textRole="body" className="font-t3-semibold text-foreground">
-                {gt("Ready to install")}
+                {gt`Ready to install`}
               </Text>
               <Text textRole="footnote" className="text-foreground-muted tabular-nums">
-                {gt("v{version} is downloaded and ready.", { version: state.update.version })}
+                {gt`v${{ version: state.update.version }} is downloaded and ready.`}
               </Text>
             </View>
           </View>
           <Button
             tone="primary"
             icon="checkmark.circle"
-            label={gt("Install now")}
+            label={gt`Install now`}
             fullWidth
             onPress={() => void controller.openInstaller(state.update, state.uri)}
           />
@@ -318,10 +316,10 @@ function AppUpdateCardBody({
   const failedUri = state.uri;
   const failedTitle =
     failedUri !== undefined
-      ? gt("Could not start installer")
+      ? gt`Could not start installer`
       : failedUpdate !== null
-        ? gt("Download failed")
-        : gt("Update check failed");
+        ? gt`Download failed`
+        : gt`Update check failed`;
 
   return (
     <>
@@ -346,7 +344,7 @@ function AppUpdateCardBody({
           <Button
             tone="primary"
             icon="arrow.clockwise"
-            label={gt("Retry install")}
+            label={gt`Retry install`}
             fullWidth
             onPress={() => void controller.openInstaller(failedUpdate, failedUri)}
           />
@@ -354,7 +352,7 @@ function AppUpdateCardBody({
           <Button
             tone="primary"
             icon="arrow.clockwise"
-            label={gt("Retry download")}
+            label={gt`Retry download`}
             fullWidth
             onPress={() => void controller.downloadAndInstall(failedUpdate)}
           />
@@ -362,7 +360,7 @@ function AppUpdateCardBody({
           <Button
             tone="secondary"
             icon="arrow.clockwise"
-            label={gt("Try again")}
+            label={gt`Try again`}
             fullWidth
             onPress={() => void controller.check(currentVersion)}
           />
@@ -372,7 +370,7 @@ function AppUpdateCardBody({
         <View className="border-t border-border-subtle">
           <SettingsActionRow
             icon="tray.and.arrow.down"
-            label={gt("Download again")}
+            label={gt`Download again`}
             onPress={() => void controller.downloadAndInstall(failedUpdate)}
           />
         </View>
