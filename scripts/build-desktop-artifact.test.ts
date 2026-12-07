@@ -30,6 +30,7 @@ import {
   resolveMergedStageDependencies,
   stageWslRuntimeArchive,
   LinuxPackagedAppMissingError,
+  LINUX_REQUIRED_RESOURCE_EXECUTABLES,
   MacPackagedAppMissingError,
   validateLinuxPackagedPayload,
   validateMacPackagedPayload,
@@ -209,6 +210,7 @@ const elfHeader = (machine: number) => {
   header[19] = machine >> 8;
   return header;
 };
+const ELF_MACHINE_X64 = 0x3e;
 const ELF_MACHINE_AARCH64 = 0xb7;
 
 const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture")(
@@ -891,10 +893,22 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
         const fixture = yield* makePackagedAppFixture({
-          resourcesPath: "linux-arm64-unpacked/resources",
+          resourcesPath: "linux-unpacked/resources",
           serverEntrySource: 'import "t3code-deliberately-missing-package";\n',
         });
+        // The payload must look complete, or its missing sidecars mask the bundle check.
+        for (const relativePath of LINUX_REQUIRED_RESOURCE_EXECUTABLES) {
+          const executablePath = path.join(
+            fixture.stageDistDir,
+            "linux-unpacked",
+            "resources",
+            relativePath,
+          );
+          yield* fs.makeDirectory(path.dirname(executablePath), { recursive: true });
+          yield* fs.writeFile(executablePath, elfHeader(ELF_MACHINE_X64));
+        }
         const error = yield* validateLinuxPackagedPayload({
           stageDistDir: fixture.stageDistDir,
         }).pipe(Effect.flip);
@@ -907,6 +921,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         );
         assert.instanceOf(missing, LinuxPackagedAppMissingError);
       }),
+    ).pipe(
+      // x64 keeps this deterministic: the bundle self-check only runs for the host arch.
+      Effect.provide(
+        Layer.mergeAll(
+          Layer.succeed(HostProcess.Platform, "linux"),
+          Layer.succeed(HostProcess.Architecture, "x64"),
+        ),
+      ),
     ),
   );
 
