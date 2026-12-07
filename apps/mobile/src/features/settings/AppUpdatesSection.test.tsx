@@ -48,17 +48,6 @@ vi.mock("uniwind", () => ({
   useResolveClassNames: () => ({ backgroundColor: "#000000" }),
 }));
 
-vi.mock("gt-react-native", () => ({
-  useGT: () => (template: string, params?: Record<string, string>) =>
-    params
-      ? Object.entries(params).reduce(
-          (text, [key, value]) => text.replaceAll(`{${key}}`, value),
-          template,
-        )
-      : template,
-  msg: (text: string) => text,
-}));
-
 vi.mock("../../i18n/messages", () => ({
   m: (text: string) => text,
 }));
