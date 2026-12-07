@@ -13,7 +13,11 @@ and can drop it.
   provider, so every file under it is ours.
 - **Fork releases** (`.github/workflows/fork-release.yml`), dispatch-only, tagging
   `v<manifest version>-fork.<n>` from the manifests plus this fork's tags. It never runs
-  on push and never writes a version into a tracked file. The Android APK takes the
+  on push and never writes a version into a tracked file. Upstream tags a release and
+  bumps `apps/{server,web,desktop}/package.json` and `packages/contracts/package.json` on
+  `main` afterwards, so a sync that stops at the tag still reads the previous version:
+  take those four `"version"` fields from the `chore(release): prepare vX` commit, or the
+  release is tagged `v<previous>-fork.<n>`. The Android APK takes the
   release version as its `versionName` and its fork tag count as `versionCode`, so it is
   told apart on the device and installs over the previous build.
 - **`t3 update` reads this fork's releases**: `packages/shared/src/cliRelease.ts` points
@@ -37,9 +41,10 @@ and can drop it.
   already conflicts for the launch agent stop) and `serviceLauncher.ts` plist repointing,
   and re-applies the archive compile, sign and smoke steps.
 - **Mobile row split** (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`): upstream's
-  single `ThreadListV2Row` becomes `ThreadListV2SlimRow` plus `ThreadListV2CardRow`, and menu
-  actions resolve lazily through `Menu.resolveActions` instead of building the tree at mount.
-  Upstream's edits to either row land on the fork's copies, so a merge applies them to both.
+  `ThreadListV2Row` keeps its name as a two-variant wrapper, and the bodies live in
+  `ThreadListV2SlimRow` and `ThreadListV2CardRow`. Menu actions resolve lazily through
+  `Menu.resolveActions` instead of building the tree at mount. Upstream's edits to the row
+  land in the wrapper, so a merge moves them into both bodies.
 - **Mobile APK updates** (`apps/mobile/src/features/updates/`): Android builds made by
   `fork-release.yml` check this fork's releases from **Settings → About → Updates**,
   download `T3-Code-<version>-arm64-v8a.apk`, and open the Android installer. The workflow
@@ -89,7 +94,12 @@ upstream's shape and the fork's behavior:
   composer and settings screens under `apps/web/src/components/{chat,settings,auth}`, and
   the mobile thread and settings screens with `apps/mobile/src/lib/modelOptions.ts`.
 - **Translations** — `apps/{web,mobile}/src/i18n/translations/*.json`. Both sides' keys
-  stay; where both changed one key, this fork's text wins.
+  stay; where both changed one key, this fork's text wins. Run the app's `gt generate`
+  before committing a merge: it prunes the keys the fork's deletions left dead, and
+  `i18n:check` fails on them.
+- **Mobile test projects** — `apps/mobile/vite.config.ts` `reactTests` decides which files
+  get a DOM. Take upstream's list, then re-add the entries naming fork-only tests; dropped,
+  they run in the Node project and fail on `document`.
 - **Workspace wiring** — the `packages/provider-sparrow` entries in `package.json`,
   `apps/server/package.json`, `packages/client-runtime/package.json` and `pnpm-lock.yaml`.
   A lockfile conflict takes upstream's file, then `vp i` relinks the fork's package. A merge that
