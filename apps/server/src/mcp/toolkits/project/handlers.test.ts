@@ -4,6 +4,7 @@ import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
+  mcpClientAccessFromRuntimeMode,
   ProjectId,
   ProviderInstanceId,
   ProviderDriverKind,
@@ -132,7 +133,7 @@ const clientLaunchHarness = (input: {
           ? {
               sessionId: "session-1",
               label: "Claude Code",
-              access: input.runtimeModeCeiling,
+              access: mcpClientAccessFromRuntimeMode(input.runtimeModeCeiling),
               ...(input.linked ? { linked: true } : {}),
               hostedAppUrl: input.hostedAppUrl,
             }

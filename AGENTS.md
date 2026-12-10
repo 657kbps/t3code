@@ -4,6 +4,23 @@ T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provid
 
 You can think of T3 Code as an open source "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.
 
+## This checkout is a fork
+
+Two branches, and this one is the fork's own:
+
+- `main` mirrors upstream `main` exactly. It never carries a commit of ours, so syncing it cannot conflict.
+- `customized` is the default branch and holds everything this fork changes. Releases come from here.
+
+`customized` keeps upstream's workflow files so a sync merges them instead of reporting a modify/delete conflict for each one. They are disabled through the API; `.github/workflows/fork-release.yml` is the only one enabled. Do not add a workflow that runs on push.
+
+GitHub runs a push's workflows from the pushed tree, not from the default branch, so the upstream workflows are disabled through the API, which sticks to the workflow id across upstream edits. A workflow upstream newly adds arrives active; disable it after the sync. [docs/operations/fork-changes.md](docs/operations/fork-changes.md) records how a mirror push covers both.
+
+Sync by merging `upstream/main` into `customized`; there is no script. [docs/operations/fork-changes.md](docs/operations/fork-changes.md) is the inventory a merge keeps: what this fork adds, where that meets upstream, what is deleted on purpose, and how `main` is mirrored. A conflict that page does not cover is one a human decides. A scheduled task does this nightly at 06:00 in this checkout, verifies it with `vp run typecheck`, pushes, dispatches Fork release, and then watches that run, repairing a failure before it reports.
+
+`fork-release.yml` builds the `t3` CLI archives for linux x64 and macOS arm64, an Android arm64-v8a APK, and regenerates `SHA256SUMS` for `t3 update`. It builds no desktop installers.
+
+Never write a version number into a tracked file. Upstream bumps `apps/{server,desktop,web}/package.json` and `packages/contracts/package.json` on main at release time, so an edit here conflicts on every sync. `fork-release.yml` instead derives `X.Y.Z-fork.N` from the manifests plus this fork's own tags and passes it to the builds, which apply it in the workspace and never commit it. Prefer a number to a commit hash: semver compares a prerelease part as text, so a hash sorts against time and breaks `t3 update`.
+
 ## What makes T3 Code special?
 
 We have over 500,000 users who love T3 Code. It's important we maintain the things they love as we continue to iterate on the product. Here's a brief list of the things we can never compromise on.
@@ -134,7 +151,6 @@ Read the matching doc before changing code in that area; code review enforces th
 | Remote routes, peer links, previews        | [05_remote.md](docs/internals/05_remote.md)                                                                                                                                                       |
 | T3 Connect & relay                         | [06_t3-connect.md](docs/internals/06_t3-connect.md)                                                                                                                                               |
 | Server updates & crash recovery            | [07_server-updates.md](docs/internals/07_server-updates.md)                                                                                                                                       |
-| Telemetry & analytics                      | [08_product-analytics.md](docs/internals/08_product-analytics.md)                                                                                                                                 |
 | Client connection & sync runtime           | [09_connection-runtime.md](docs/internals/09_connection-runtime.md)                                                                                                                               |
 | Web UI primitives, styles & React Compiler | [10_web-ui.md](docs/internals/10_web-ui.md)                                                                                                                                                       |
 | Mobile layout, navigation & dev lifecycle  | [11_mobile-layout.md](docs/internals/11_mobile-layout.md), [12_mobile-navigation.md](docs/internals/12_mobile-navigation.md), [13_mobile-development.md](docs/internals/13_mobile-development.md) |
