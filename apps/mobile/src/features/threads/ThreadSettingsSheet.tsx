@@ -563,7 +563,7 @@ function ThreadSettingsSessionProvider(
   ) =>
     withProviderRuntimeModeLimits(
       withManagedRuntimeModeLimits(
-        runtimeModeChoicesForSupportedModes(model?.supportedRuntimeModes),
+        runtimeModeChoicesForSupportedModes(model?.supportedRuntimeModes, model?.runtimeModes),
         [config?.managedPolicy],
         messages,
       ),

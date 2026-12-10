@@ -341,6 +341,53 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
       }),
   );
 
+  it.effect("refuses a default runtime mode above its own ceiling", () =>
+    Effect.gen(function* () {
+      const reasons = yield* Effect.forEach([false, true], (locked) =>
+        loadFrom(
+          JSON.stringify({
+            schemaVersion: 1,
+            organization: "Example Corp",
+            settings: { defaultRuntimeMode: { value: "auto", locked } },
+            limits: { maxRuntimeMode: "auto-accept-edits" },
+          }),
+        ).pipe(
+          Effect.flip,
+          Effect.map((error) => error.reason),
+        ),
+      );
+      assert.deepEqual(reasons, [
+        '"defaultRuntimeMode" is above "limits.maxRuntimeMode"',
+        '"defaultRuntimeMode" is above "limits.maxRuntimeMode"',
+      ]);
+
+      const sparrowTooHigh = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          settings: { sparrowDefaultRuntimeMode: { value: "workspace-write", locked: false } },
+          limits: { maxRuntimeMode: "approval-required" },
+        }),
+      ).pipe(
+        Effect.flip,
+        Effect.map((error) => error.reason),
+      );
+      assert.equal(sparrowTooHigh, '"sparrowDefaultRuntimeMode" is above "limits.maxRuntimeMode"');
+
+      const capped = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { maxRuntimeMode: "approval-required" },
+        }),
+      );
+      assert.equal(
+        capped.settings.applyLocks(DEFAULT_SERVER_SETTINGS).sparrowDefaultRuntimeMode,
+        "read-only",
+      );
+    }),
+  );
+
   it.effect("tells clients which drivers run and which instance fields are locked", () =>
     Effect.gen(function* () {
       // A provider the policy cannot name would also escape its launch-setting rules.

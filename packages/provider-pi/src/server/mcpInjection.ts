@@ -1,4 +1,8 @@
-import { trimUnescapedCliArgEdges } from "@t3tools/contracts";
+import {
+  compatibleRuntimeMode,
+  trimUnescapedCliArgEdges,
+  type RuntimeMode,
+} from "@t3tools/contracts";
 import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -262,7 +266,7 @@ export function buildPiRpcLaunch(input: {
   readonly shortLived?: boolean;
   readonly disableExtensions?: boolean;
   readonly disableTools?: boolean;
-  readonly runtimeMode?: "approval-required" | "auto-accept-edits" | "auto" | "full-access";
+  readonly runtimeMode?: RuntimeMode;
 }): {
   readonly args: ReadonlyArray<string>;
   readonly env: NodeJS.ProcessEnv;
@@ -311,8 +315,11 @@ export function buildPiRpcLaunch(input: {
         : {}),
       ...(hasT3Extension && input.runtimeMode !== undefined
         ? {
-            [T3_PI_RUNTIME_MODE_ENV]:
-              input.runtimeMode === "auto" ? "approval-required" : input.runtimeMode,
+            [T3_PI_RUNTIME_MODE_ENV]: compatibleRuntimeMode(input.runtimeMode, [
+              "approval-required",
+              "auto-accept-edits",
+              "full-access",
+            ]),
           }
         : {}),
       ...(hasT3Mcp && input.mcpSession !== undefined

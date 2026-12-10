@@ -187,7 +187,7 @@ interface AcpPolicyOperation {
   readonly changedPaths: AcpChangedPaths;
 }
 
-function acpPolicyRequiresApproval(runtimePolicy: AcpRuntimePolicy): boolean {
+export function acpPolicyRequiresApproval(runtimePolicy: AcpRuntimePolicy): boolean {
   return runtimePolicy.approvalPolicy === undefined
     ? runtimePolicy.runtimeMode === "approval-required"
     : runtimePolicy.approvalPolicy !== "never";
@@ -211,6 +211,42 @@ function acpReadDisposition(runtimePolicy: AcpRuntimePolicy): "allow" | "deny" {
   }
 }
 
+export function acpLocationsWithinRoots(input: {
+  readonly cwd: string | null;
+  readonly roots: ReadonlyArray<unknown>;
+  readonly locations: ReadonlyArray<{ readonly path: string }> | null | undefined;
+}): boolean {
+  const cwd =
+    typeof input.cwd === "string" && input.cwd.trim().length > 0
+      ? (resolveAcpPermissionPath(input.cwd, process.cwd()) ?? null)
+      : null;
+  const canonicalRoots: Array<string> = [];
+  for (const rawRoot of input.roots) {
+    if (typeof rawRoot !== "string") continue;
+    const resolved = resolveAcpPermissionPath(rawRoot, cwd);
+    if (resolved === undefined) continue;
+    const canonicalRoot = acpCanonicalPathForContainment(resolved);
+    if (canonicalRoot !== undefined) canonicalRoots.push(canonicalRoot);
+  }
+  if (canonicalRoots.length === 0) return false;
+
+  if (input.locations === undefined || input.locations === null || input.locations.length === 0) {
+    return false;
+  }
+  for (const location of input.locations) {
+    const resolved = resolveAcpPermissionPath(location.path, cwd);
+    const canonicalPath =
+      resolved === undefined ? undefined : acpCanonicalPathForContainment(resolved);
+    if (
+      canonicalPath === undefined ||
+      !canonicalRoots.some((root) => acpPathIsWithinRoot(canonicalPath, root))
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** True when the change names at least one path and every path is inside `cwd`, a sandbox writable root or one of the thread's other folders. */
 function acpMutationStaysInWorkspace(
   runtimePolicy: AcpRuntimePolicy,
@@ -218,40 +254,15 @@ function acpMutationStaysInWorkspace(
   changedPaths: AcpChangedPaths,
 ): boolean {
   if (changedPaths === "unknown" || changedPaths.length === 0) return false;
-  const cwd =
-    typeof runtimePolicy.cwd === "string" && runtimePolicy.cwd.trim().length > 0
-      ? (resolveAcpPermissionPath(runtimePolicy.cwd, process.cwd()) ?? null)
-      : null;
-  const roots: Array<string> = [];
-  if (cwd !== null) {
-    const canonicalCwd = acpCanonicalPathForContainment(cwd);
-    if (canonicalCwd !== undefined) roots.push(canonicalCwd);
-  }
-  const writableRoots = [
-    ...(Array.isArray(sandboxPolicy.writableRoots) ? sandboxPolicy.writableRoots : []),
-    ...(runtimePolicy.workspace?.extraRoots ?? []),
-  ];
-  for (const writableRoot of writableRoots) {
-    if (typeof writableRoot !== "string") continue;
-    const resolved = resolveAcpPermissionPath(writableRoot, cwd);
-    if (resolved === undefined) continue;
-    const canonicalRoot = acpCanonicalPathForContainment(resolved);
-    if (canonicalRoot !== undefined) roots.push(canonicalRoot);
-  }
-  if (roots.length === 0) return false;
-
-  for (const changedPath of changedPaths) {
-    const resolved = resolveAcpPermissionPath(changedPath, cwd);
-    const canonicalPath =
-      resolved === undefined ? undefined : acpCanonicalPathForContainment(resolved);
-    if (
-      canonicalPath === undefined ||
-      !roots.some((root) => acpPathIsWithinRoot(canonicalPath, root))
-    ) {
-      return false;
-    }
-  }
-  return true;
+  return acpLocationsWithinRoots({
+    cwd: runtimePolicy.cwd,
+    roots: [
+      ...(runtimePolicy.cwd === null ? [] : [runtimePolicy.cwd]),
+      ...(Array.isArray(sandboxPolicy.writableRoots) ? sandboxPolicy.writableRoots : []),
+      ...(runtimePolicy.workspace?.extraRoots ?? []),
+    ],
+    locations: changedPaths.map((path) => ({ path })),
+  });
 }
 
 function acpOperationDisposition(
@@ -285,6 +296,7 @@ function acpOperationDisposition(
     case "externalSandbox":
       return "allow";
     case undefined:
+      if (runtimePolicy.runtimeMode === "read-only") return "deny";
       if (runtimePolicy.runtimeMode === "approval-required") return "deny";
       if (
         runtimePolicy.runtimeMode === "auto-accept-edits" &&
