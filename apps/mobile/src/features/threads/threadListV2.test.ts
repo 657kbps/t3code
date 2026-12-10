@@ -38,6 +38,7 @@ import {
 } from "@t3tools/contracts";
 import type { MenuAction } from "@react-native-menu/menu";
 import { describe, expect, it } from "vite-plus/test";
+import { m } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { makeRawThreadShell, makeThreadShellFixture } from "../../test-fixtures";
 import { threadJumpTarget } from "../keyboard/threadKeyboardShortcuts";
@@ -47,6 +48,7 @@ import {
   getThreadListV2OrderedSection,
   layoutThreadListV2RowMenuActions,
   resolveThreadListV2RowStatus,
+  resolveThreadListV2SnoozePresets,
   resolveThreadListV2Status,
   resolveThreadListV2WokeAt,
   threadListV2ListItemsAreEqual,
@@ -111,6 +113,43 @@ describe("layoutThreadListV2RowMenuActions", () => {
       nested: true,
     });
     expect(slim.at(-1)?.subactions?.[0]?.id).toBe("arrange");
+  });
+});
+
+describe("resolveThreadListV2SnoozePresets", () => {
+  it("reuses cached presets within the same minute and invalidates on minute or preset changes", () => {
+    const customPresets = [{ kind: "after", minutes: 60 }] as const;
+    const minuteA = new Date(2026, 4, 8, 10, 0).toISOString();
+    const minuteB = new Date(2026, 4, 8, 10, 1).toISOString();
+
+    const first = resolveThreadListV2SnoozePresets(
+      {
+        secondary: "snooze",
+        now: minuteA,
+        presets: customPresets,
+      },
+      m,
+    );
+    const second = resolveThreadListV2SnoozePresets(
+      {
+        secondary: "snooze",
+        now: minuteA,
+        presets: customPresets,
+      },
+      m,
+    );
+    expect(second).toBe(first);
+
+    const nextMinute = resolveThreadListV2SnoozePresets(
+      {
+        secondary: "snooze",
+        now: minuteB,
+        presets: customPresets,
+      },
+      m,
+    );
+    expect(nextMinute).not.toBe(first);
+    expect(nextMinute[0]?.snoozedUntil).toBe(new Date(2026, 4, 8, 11, 1).toISOString());
   });
 });
 

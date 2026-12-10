@@ -33,10 +33,9 @@ export const NAVIGATION_TAB_ICONS = {
 } as const satisfies Readonly<Record<NavigationTab, AppSymbolName>>;
 
 export function useNavigationTabOrder() {
-  const preferences = useAtomValue(mobilePreferencesAtom);
-  const saved = AsyncResult.isSuccess(preferences)
-    ? preferences.value.navigationTabOrder
-    : undefined;
+  const saved = useAtomValue(mobilePreferencesAtom, (preferences) =>
+    AsyncResult.isSuccess(preferences) ? preferences.value.navigationTabOrder : undefined,
+  );
   return resolveWorkspaceTabOrder(saved);
 }
 

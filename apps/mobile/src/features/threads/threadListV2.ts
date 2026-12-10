@@ -57,6 +57,7 @@ import type { ThreadMoveAvailability } from "./threadOrder";
 
 import { relativeTime } from "../../lib/time";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
+import { getLocale } from "gt-react-native";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 import {
@@ -83,6 +84,34 @@ export function resolveThreadListV2ProviderStack(
 export type ThreadListV2Status = ThreadListStatus;
 export type ThreadListV2SwipeAction = "archive" | "settle" | "unsettle" | "snooze" | "unsnooze";
 
+const EMPTY_SNOOZE_PRESETS: ReadonlyArray<SnoozePreset> = [];
+const SNOOZE_PRESET_CACHE_LIMIT = 8;
+const SNOOZE_PRESET_FORMAT_KEY_RECHECK_MS = 1_000;
+let snoozePresetFormatKey = "";
+let snoozePresetFormatKeyCheckedAt = 0;
+const snoozePresetCache: Array<{
+  readonly now: string;
+  readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+  readonly locale: string;
+  readonly formatKey: string;
+  readonly resolve: MessageResolver;
+  readonly result: ReadonlyArray<SnoozePreset>;
+}> = [];
+
+// Locale and hour cycle matter as much as the zone: a 12/24-hour switch must not reuse labels.
+function currentSnoozePresetFormatKey(): string {
+  const now = Date.now();
+  if (
+    snoozePresetFormatKey === "" ||
+    Math.abs(now - snoozePresetFormatKeyCheckedAt) >= SNOOZE_PRESET_FORMAT_KEY_RECHECK_MS
+  ) {
+    snoozePresetFormatKeyCheckedAt = now;
+    const options = Intl.DateTimeFormat().resolvedOptions();
+    snoozePresetFormatKey = `${options.timeZone}|${options.locale}|${options.hourCycle ?? ""}`;
+  }
+  return snoozePresetFormatKey;
+}
+
 /**
  * Presets for a row's snooze menu, read at the list's minute instead of the
  * clock: the compiler keys a row's memo on its inputs, so a clock read inside
@@ -96,9 +125,31 @@ export function resolveThreadListV2SnoozePresets(
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<SnoozePreset> {
-  return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
-    : [];
+  if (input.secondary !== "snooze") return EMPTY_SNOOZE_PRESETS;
+  const locale = getLocale();
+  const formatKey = currentSnoozePresetFormatKey();
+  const cached = snoozePresetCache.find(
+    (entry) =>
+      entry.now === input.now &&
+      entry.presets === input.presets &&
+      entry.locale === locale &&
+      entry.formatKey === formatKey &&
+      entry.resolve === resolve,
+  );
+  if (cached !== undefined) return cached.result;
+  const result = resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve);
+  if (snoozePresetCache.length >= SNOOZE_PRESET_CACHE_LIMIT) {
+    snoozePresetCache.shift();
+  }
+  snoozePresetCache.push({
+    now: input.now,
+    presets: input.presets,
+    locale,
+    formatKey,
+    resolve,
+    result,
+  });
+  return result;
 }
 
 export function resolveThreadListV2SnoozePresetsByEnvironment(
