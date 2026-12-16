@@ -63,17 +63,15 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
         JSON.stringify({
           schemaVersion: 1,
           organization: "Example Corp",
-          limits: { webhookTasks: false, telemetry: true, previewTunnel: false },
+          limits: { webhookTasks: false, previewTunnel: false },
         }),
       );
       assert.deepEqual(policy.summary?.limits, {
         webhookTasks: false,
-        telemetry: true,
         previewTunnel: false,
       });
       assert.equal(ManagedPolicy.deniedBy(policy, "webhookTasks"), "Example Corp");
       assert.equal(ManagedPolicy.deniedBy(policy, "previewTunnel"), "Example Corp");
-      assert.isUndefined(ManagedPolicy.deniedBy(policy, "telemetry"));
     }),
   );
 
@@ -342,6 +340,53 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
           PATH: "/usr/bin",
         });
       }),
+  );
+
+  it.effect("refuses a default runtime mode above its own ceiling", () =>
+    Effect.gen(function* () {
+      const reasons = yield* Effect.forEach([false, true], (locked) =>
+        loadFrom(
+          JSON.stringify({
+            schemaVersion: 1,
+            organization: "Example Corp",
+            settings: { defaultRuntimeMode: { value: "auto", locked } },
+            limits: { maxRuntimeMode: "auto-accept-edits" },
+          }),
+        ).pipe(
+          Effect.flip,
+          Effect.map((error) => error.reason),
+        ),
+      );
+      assert.deepEqual(reasons, [
+        '"defaultRuntimeMode" is above "limits.maxRuntimeMode"',
+        '"defaultRuntimeMode" is above "limits.maxRuntimeMode"',
+      ]);
+
+      const sparrowTooHigh = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          settings: { sparrowDefaultRuntimeMode: { value: "workspace-write", locked: false } },
+          limits: { maxRuntimeMode: "approval-required" },
+        }),
+      ).pipe(
+        Effect.flip,
+        Effect.map((error) => error.reason),
+      );
+      assert.equal(sparrowTooHigh, '"sparrowDefaultRuntimeMode" is above "limits.maxRuntimeMode"');
+
+      const capped = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { maxRuntimeMode: "approval-required" },
+        }),
+      );
+      assert.equal(
+        capped.settings.applyLocks(DEFAULT_SERVER_SETTINGS).sparrowDefaultRuntimeMode,
+        "workspace-write",
+      );
+    }),
   );
 
   it.effect("tells clients which drivers run and which instance fields are locked", () =>

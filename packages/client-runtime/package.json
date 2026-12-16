@@ -133,10 +133,6 @@
       "types": "./src/secretRequest.ts",
       "default": "./src/secretRequest.ts"
     },
-    "./feedback-request": {
-      "types": "./src/feedbackRequest.ts",
-      "default": "./src/feedbackRequest.ts"
-    },
     "./handoff-request": {
       "types": "./src/handoffRequest.ts",
       "default": "./src/handoffRequest.ts"
@@ -813,6 +809,7 @@
     "@t3tools/provider-muse": "workspace:*",
     "@t3tools/provider-opencode": "workspace:*",
     "@t3tools/provider-pi": "workspace:*",
+    "@t3tools/provider-sparrow": "workspace:*",
     "@t3tools/secret-provider-definitions": "workspace:*",
     "@t3tools/shared": "workspace:*",
     "@t3tools/source-control-core": "workspace:*",

@@ -27,7 +27,7 @@ import {
   resolveApprovalDecision,
   resolveMcpAccess,
 } from "./ConnectAgentSurface.logic";
-import { runtimeModeConfig } from "../chat/runtimeModeConfig";
+import { classicRuntimeModeConfig } from "../chat/runtimeModeConfig";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -37,14 +37,14 @@ import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 
 export const accessConfig: Record<
   AuthMcpClientAccess,
-  { readonly label: string | Msg; readonly description: string; readonly icon: LucideIcon }
+  { readonly label: string | Msg; readonly description: string | Msg; readonly icon: LucideIcon }
 > = {
   "read-only": {
     label: msg("Read only"),
     description: msg("Read projects and threads. Cannot start, message or change anything."),
     icon: EyeIcon,
   },
-  ...runtimeModeConfig,
+  ...classicRuntimeModeConfig,
 };
 
 const ARM_DELAY_MS = 700;

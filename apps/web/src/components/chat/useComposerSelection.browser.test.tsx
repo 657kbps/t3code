@@ -89,7 +89,13 @@ function Picker(props: {
     draftThread: null,
     activeThread: props.thread,
     activeRuntime: props.runtime,
-    activeProjectSettings: { settings: { newWorktreesStartFromOrigin: false } },
+    activeProjectSettings: {
+      settings: {
+        newWorktreesStartFromOrigin: false,
+        defaultRuntimeMode: "full-access",
+        sparrowDefaultRuntimeMode: "workspace-write",
+      },
+    },
     settings: props.settings ?? DEFAULT_UNIFIED_SETTINGS,
     providerStatuses: props.providers ?? providers,
     lockedProvider: null,

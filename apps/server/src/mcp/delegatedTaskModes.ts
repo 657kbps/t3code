@@ -7,6 +7,7 @@ import {
   type ProviderInteractionMode,
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
+  RUNTIME_MODE_RANK,
   type RuntimeMode,
 } from "@t3tools/contracts";
 import { ACP_SESSION_MODE_OPTION_ID } from "@t3tools/provider-acp/server/sessionConfig";
@@ -14,16 +15,7 @@ import * as Effect from "effect/Effect";
 
 /** How much a runtime mode allows, narrowest first. */
 export function runtimeModeRank(mode: RuntimeMode): number {
-  switch (mode) {
-    case "approval-required":
-      return 0;
-    case "auto-accept-edits":
-      return 1;
-    case "auto":
-      return 2;
-    case "full-access":
-      return 3;
-  }
+  return RUNTIME_MODE_RANK[mode];
 }
 
 /** How much an interaction mode allows: plan, then default. */

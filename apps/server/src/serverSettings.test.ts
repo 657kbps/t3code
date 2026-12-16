@@ -198,6 +198,29 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettings())),
   );
 
+  it.effect("reads a Sparrow default saved as read-only as workspace-write", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      yield* fs.writeFileString(
+        config.settingsPath,
+        `{
+          "sparrowDefaultRuntimeMode": "read-only",
+          "projectSettingsOverrides": {
+            "saved": { "sparrowDefaultRuntimeMode": "read-only" }
+          }
+        }`,
+      );
+
+      const settings = yield* service.getSettings;
+      assert.equal(settings.sparrowDefaultRuntimeMode, "workspace-write");
+      assert.deepEqual(settings.projectSettingsOverrides, {
+        [ProjectId.make("saved")]: { sparrowDefaultRuntimeMode: "workspace-write" },
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("stores no secret provider of an unloaded kind or with a config its kind rejects", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;

@@ -1196,6 +1196,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Same gate as Settings: a policy that allows no provider leaves nothing to add.
   const canAddProvider =
     canManageProviders && managedPolicy?.limits?.providers?.allowedDrivers?.length !== 0;
+  const selectedProviderRuntimeModes = selectedProviderEntry?.snapshot.runtimeModes;
   const runtimeModeLimitsFor = runtimeModeLimitsTarget(
     environmentId,
     draftRuntimeModeLimitsInstance(selectedProviderEntry?.instanceId, multipleModelSelections),
@@ -1210,17 +1211,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         multipleModelSelections,
         providerStatuses,
       ),
+      selectedProviderRuntimeModes,
     );
+  const compatibleDefaultRuntimeMode =
+    props.defaultRuntimeMode === undefined
+      ? undefined
+      : resolveCompatibleRuntimeMode(
+          props.defaultRuntimeMode,
+          selectedProviderEntry?.snapshot.supportedRuntimeModes,
+          selectedProviderRuntimeModes,
+        ).mode;
   // Modes above an administrator's ceiling, or that the provider cannot run in this folder,
   // stay listed, disabled with the reason.
   const compatibleRuntimeModeOptions = resolveRuntimeModeOptions(
     compatibleRuntimeModes,
     managedPolicy,
     m,
+    selectedProviderRuntimeModes,
     runtimeModeLimits,
   );
   // A thread or draft already above the ceiling would be refused; offer the broadest mode left.
-  const runtimeModeCeilingDenial = runtimeModeDenial(managedPolicy, compatibleRuntimeMode, m);
+  const runtimeModeCeilingDenial = runtimeModeDenial(
+    managedPolicy,
+    compatibleRuntimeMode,
+    m,
+    selectedProviderRuntimeModes,
+  );
   const runtimeModeCeilingFallback =
     runtimeModeCeilingDenial === undefined
       ? undefined
@@ -3167,7 +3183,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         promptUltrathink={promptUltrathink}
         onPromptEdit={editPromptFromTraitsStable}
         compatibleRuntimeMode={compatibleRuntimeMode}
-        defaultRuntimeMode={props.defaultRuntimeMode}
+        defaultRuntimeMode={compatibleDefaultRuntimeMode}
         compatibleRuntimeModeOptions={compatibleRuntimeModeOptions}
         handleRuntimeModeChange={handleRuntimeModeChange}
         composerControlsCollapsed={composerControlsCollapsed}
@@ -3280,7 +3296,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     >
                       <T>
                         Switch to{" "}
-                        <Var>{m(runtimeModeConfig[runtimeModeCeilingFallback].label)}</Var>
+                        <Var>
+                          {compatibleRuntimeModeOptions.find(
+                            (option) => option.mode === runtimeModeCeilingFallback,
+                          )?.label ?? m(runtimeModeConfig[runtimeModeCeilingFallback].label)}
+                        </Var>
                       </T>
                     </Button>
                   ),

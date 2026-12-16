@@ -140,7 +140,7 @@ describe("remoteFallbackEditors", () => {
         platform: "MacIntel",
         maxTouchPoints: 0,
       }),
-    ).toEqual(["vscode"]);
+    ).toEqual(["zed"]);
   });
 });
 

@@ -44,6 +44,7 @@ Open **Settings → Providers** and click **Update now** on individual providers
 
 - Update connected environments and providers from **Settings → Environments** on mobile.
 - Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
+- Android builds installed from a GitHub release update in place from that release: **Settings → About → Updates** checks automatically or on demand, then **Download & install** downloads the release APK and opens the Android installer. Android asks once to allow T3 Code to install unknown apps. Only builds distributed through GitHub releases carry this section, not store builds.
 
 ## Troubleshooting
 

@@ -76,6 +76,7 @@ interface ThreadSwipeAction {
   readonly destructive?: boolean;
   readonly menu?: {
     readonly actions: MenuAction[];
+    readonly resolveActions?: () => readonly MenuAction[];
     readonly onPressAction: NonNullable<ComponentProps<typeof Menu>["onPressAction"]>;
     readonly title?: string;
   };
@@ -850,6 +851,7 @@ function SwipeActionButton(props: {
       ) : (
         <Menu
           actions={props.menu.actions}
+          resolveActions={props.menu.resolveActions}
           onPressAction={props.menu.onPressAction}
           title={props.menu.title}
           style={{ height: "100%", width: "100%" }}

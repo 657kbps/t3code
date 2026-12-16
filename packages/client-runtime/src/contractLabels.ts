@@ -102,10 +102,14 @@ export function managedRuntimeModeCeilingMessage(
   resolve: M = mFallback,
 ): string {
   switch (ceiling) {
+    case "read-only":
+      return resolve(msg`${{ organization }} limits threads to Read only.`);
     case "approval-required":
       return resolve(msg`${{ organization }} limits threads to Supervised.`);
     case "auto-accept-edits":
       return resolve(msg`${{ organization }} limits threads to Auto-accept edits.`);
+    case "workspace-write":
+      return resolve(msg`${{ organization }} limits threads to Workspace write.`);
     case "auto":
       return resolve(msg`${{ organization }} limits threads to Auto.`);
     case "full-access":
