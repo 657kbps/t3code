@@ -59,17 +59,28 @@ const decodeDocumentExit = Schema.decodeUnknownExit(ManagedPolicyDocument, {
 const stripLegacyTelemetryLimit = (value: unknown): unknown => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
   const record = value as Record<string, unknown>;
+  let next = record;
   const limits = record.limits;
   if (
-    limits === null ||
-    typeof limits !== "object" ||
-    Array.isArray(limits) ||
-    typeof (limits as Record<string, unknown>).telemetry !== "boolean"
+    limits !== null &&
+    typeof limits === "object" &&
+    !Array.isArray(limits) &&
+    typeof (limits as Record<string, unknown>).telemetry === "boolean"
   ) {
-    return value;
+    const { telemetry: _telemetry, ...restLimits } = limits as Record<string, unknown>;
+    next = { ...next, limits: restLimits };
   }
-  const { telemetry: _telemetry, ...restLimits } = limits as Record<string, unknown>;
-  return { ...record, limits: restLimits };
+  const settings = record.settings;
+  if (
+    settings !== null &&
+    typeof settings === "object" &&
+    !Array.isArray(settings) &&
+    Object.hasOwn(settings, "agentFeedback")
+  ) {
+    const { agentFeedback: _agentFeedback, ...restSettings } = settings as Record<string, unknown>;
+    next = { ...next, settings: restSettings };
+  }
+  return next;
 };
 
 /** Decode a policy from JSON text, or from a value a profile already parsed. */

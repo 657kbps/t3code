@@ -32,8 +32,10 @@ import type {
   ServerProviderSkill,
 } from "@t3tools/contracts";
 import {
+  CLASSIC_RUNTIME_MODES,
   PREFERRED_DEFAULT_CODEX_MODELS,
-  RuntimeMode,
+  type ClassicRuntimeMode,
+  type RuntimeMode,
   ServerSettingsError,
 } from "@t3tools/contracts";
 
@@ -174,13 +176,14 @@ export interface CodexAppServerProviderSnapshot {
 }
 
 const CODEX_RUNTIME_MODE_SANDBOX_MODES = {
-  "read-only": "read-only",
-  "workspace-write": "workspace-write",
   "approval-required": "read-only",
   "auto-accept-edits": "workspace-write",
   auto: "workspace-write",
   "full-access": "danger-full-access",
-} as const satisfies Record<RuntimeMode, CodexSchema.V2ConfigRequirementsReadResponse__SandboxMode>;
+} as const satisfies Record<
+  ClassicRuntimeMode,
+  CodexSchema.V2ConfigRequirementsReadResponse__SandboxMode
+>;
 
 /** The modes whose sandbox Codex's managed requirements (requirements.toml or MDM) allow. */
 export function codexSupportedRuntimeModes(
@@ -188,7 +191,7 @@ export function codexSupportedRuntimeModes(
 ): ReadonlyArray<RuntimeMode> | undefined {
   const allowed = response?.requirements?.allowedSandboxModes;
   if (!allowed) return undefined;
-  const modes = RuntimeMode.literals.filter((mode) =>
+  const modes = CLASSIC_RUNTIME_MODES.filter((mode) =>
     allowed.includes(CODEX_RUNTIME_MODE_SANDBOX_MODES[mode]),
   );
   return modes.length === 0 ? undefined : modes;
