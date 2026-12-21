@@ -6,9 +6,7 @@ import {
 } from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 
 const Release = Schema.Struct({
   tag_name: Schema.String,
@@ -20,6 +18,7 @@ const decodeReleases = Schema.decodeUnknownSync(Schema.Array(Release));
 async function fetchReleases(url: string, accept: string, signal: AbortSignal) {
   const response = await fetch(url, { signal, headers: { Accept: accept } });
   if (!response.ok) {
+    const m = await getMessages();
     throw new Error(m(msg`Could not check releases (${{ status: response.status }}). Try again.`));
   }
   return response;
@@ -60,6 +59,9 @@ export async function findNewerReleaseVersion(currentVersion: string, signal: Ab
     if (releases.length < 100) break;
   }
 
-  if (version === undefined) throw new Error(m(msg`No ${{ channel }} release was found.`));
+  if (version === undefined) {
+    const m = await getMessages();
+    throw new Error(m(msg`No ${{ channel }} release was found.`));
+  }
   return compareSemverVersions(version, currentVersion) > 0 ? version : null;
 }

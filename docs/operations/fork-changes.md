@@ -37,12 +37,15 @@ and can drop it.
   fixed path, and `build-cli-archive.ts` / `smoke-cli-archive.ts` compile, sign and
   smoke-test it. `sudo launchctl procinfo <server pid> | grep responsible` names the
   binary a grant is charged to, which is how a report of "agents lost access again" is
-  diagnosed. Upstream has none of this: a merge keeps the fork's `bootService.ts` (which
-  already conflicts for the launch agent stop) and `serviceLauncher.ts` plist repointing,
+  diagnosed. Upstream's `cafe3870bd` (#25999) instead copies `t3` into `runtime/launcher/t3`
+  on every update, which changes the cdhash on ad-hoc signed fork builds (`fork-release.yml`
+  has no Developer ID identity), so a merge keeps the fork's `bootService.ts` (which also
+  conflicts for the launch agent stop) and `serviceLauncher.ts` wrapper repointing, drops
+  upstream's `launcherDir` / `publishServiceLauncher` / `launcherCopyServiceUnit` copy path,
   and re-applies the archive compile, sign and smoke steps.
-- **Mobile row split** (`apps/mobile/src/features/threads/thread-list-v2-items.tsx`): upstream's
-  `ThreadListV2Row` keeps its name as a two-variant wrapper, and the bodies live in
-  `ThreadListV2SlimRow` and `ThreadListV2CardRow`. Menu actions resolve lazily through
+- **Mobile row split** (`apps/mobile/src/features/threads/thread-list-items.tsx`): upstream's
+  `ThreadListRow` keeps its name as a two-variant wrapper, and the bodies live in
+  `ThreadListSlimRow` and `ThreadListCardRow`. Menu actions resolve lazily through
   `Menu.resolveActions` instead of building the tree at mount. Upstream's edits to the row
   land in the wrapper, so a merge moves them into both bodies.
 - **Mobile APK updates** (`apps/mobile/src/features/updates/`): Android builds made by
@@ -144,7 +147,8 @@ upstream's shape and the fork's behavior:
   `T3CODE_TELEMETRY_ENABLED` and the `T3CODE_TELEMETRY_CHANNEL` build define are gone too;
   the build define is now `T3CODE_RELEASE_CHANNEL` (while `packages/shared/src/managedPolicyFile.ts`
   and `apps/server/src/persistence/legacyTurnItemPayload.ts` keep legacy policy files and
-  `feedback_request` database rows readable). The variable also left `ShellEnvironmentPatch`
+  `feedback_request` database rows readable). `infra/relay/stories/AccountDeletionAndTelemetry.story.ts`
+  keeps only the account-deletion story. The variable also left `ShellEnvironmentPatch`
   (`packages/contracts/src/resourceTelemetry.ts`), the desktop shell's env-name lists and its
   Windows profile probe; upstream's test for it is adapted to the retained `DO_NOT_TRACK`
   rather than restored. `docs/user/telemetry.md` became

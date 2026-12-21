@@ -9,7 +9,6 @@ import type * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
-import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as EffectAcpErrors from "effect-acp/errors";
@@ -27,10 +26,10 @@ import {
   type ProviderAdapterDriverCreateInput,
 } from "@t3tools/provider-core/server/adapterDriver";
 import {
-  AcpProviderCapabilitiesV2,
-  makeAcpAdapterV2,
-  type AcpAdapterV2Flavor,
-  type AcpAdapterV2RuntimeInput,
+  AcpProviderCapabilities,
+  makeAcpAdapter,
+  type AcpAdapterFlavor,
+  type AcpAdapterRuntimeInput,
 } from "@t3tools/provider-acp/server/adapter";
 import {
   applySparrowModelSelection,
@@ -47,29 +46,27 @@ import {
 
 export { SPARROW_DRIVER_KIND } from "./acpSupport.ts";
 
-const DEFAULT_SPARROW_SETTINGS = Schema.decodeSync(SparrowSettings)({});
-
 const SparrowProviderCapabilitiesV2 = {
-  ...AcpProviderCapabilitiesV2,
+  ...AcpProviderCapabilities,
   sessions: {
-    ...AcpProviderCapabilitiesV2.sessions,
+    ...AcpProviderCapabilities.sessions,
     supportsModelSwitchInSession: true,
   },
   threads: {
-    ...AcpProviderCapabilitiesV2.threads,
+    ...AcpProviderCapabilities.threads,
     canReadThreadSnapshot: true,
   },
   tools: {
-    ...AcpProviderCapabilitiesV2.tools,
+    ...AcpProviderCapabilities.tools,
     supportsMcpTools: true,
   },
   checkpointing: {
-    ...AcpProviderCapabilitiesV2.checkpointing,
+    ...AcpProviderCapabilities.checkpointing,
     providerCanReadConversationSnapshot: true,
   },
 } satisfies OrchestrationV2ProviderCapabilities;
 
-const sparrowCompactSession: NonNullable<AcpAdapterV2Flavor["compactSession"]> = {
+const sparrowCompactSession: NonNullable<AcpAdapterFlavor["compactSession"]> = {
   supported: (initializeResult) => {
     const meta = initializeResult.agentCapabilities?._meta;
     return typeof meta === "object" && meta !== null && "sparrow/session" in meta;
@@ -88,22 +85,22 @@ export interface SparrowAdapterV2Options {
   readonly settings: SparrowSettings;
   readonly environment: NodeJS.ProcessEnv;
   readonly selfInvocation: SelfInvocation;
-  readonly nativeLogging?: Parameters<typeof makeAcpAdapterV2>[0]["nativeLogging"];
-  readonly testHooks?: Parameters<typeof makeAcpAdapterV2>[0]["testHooks"];
+  readonly nativeLogging?: Parameters<typeof makeAcpAdapter>[0]["nativeLogging"];
+  readonly testHooks?: Parameters<typeof makeAcpAdapter>[0]["testHooks"];
   readonly makeRuntime?: (
-    input: AcpAdapterV2RuntimeInput,
+    input: AcpAdapterRuntimeInput,
   ) => Effect.Effect<
     AcpSessionRuntime.AcpSessionRuntime["Service"],
     EffectAcpErrors.AcpError,
     ChildProcessSpawner.ChildProcessSpawner | SecureRandom.SecureRandom | Scope.Scope
   >;
-  readonly assertComplete?: AcpAdapterV2Flavor["assertComplete"];
+  readonly assertComplete?: AcpAdapterFlavor["assertComplete"];
 }
 
-function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapterV2Flavor {
+function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapterFlavor {
   const makeRuntime =
     options.makeRuntime ??
-    (({ runtimePolicy: _runtimePolicy, processEnvironment, ...input }: AcpAdapterV2RuntimeInput) =>
+    (({ runtimePolicy: _runtimePolicy, processEnvironment, ...input }: AcpAdapterRuntimeInput) =>
       makeSparrowAcpRuntime({
         ...input,
         settings: options.settings,
@@ -135,7 +132,7 @@ function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapt
 export const makeSparrowAdapterV2 = Effect.fn("makeSparrowAdapterV2")(function* (
   options: SparrowAdapterV2Options,
 ) {
-  return yield* makeAcpAdapterV2({
+  return yield* makeAcpAdapter({
     instanceId: options.instanceId,
     flavor: makeSparrowAcpAdapterFlavor(options),
     selfInvocation: options.selfInvocation,
@@ -158,9 +155,6 @@ export const makeSparrowAdapterV2Driver = (): ProviderAdapterDriver<
   SparrowSettings,
   SparrowAdapterV2DriverEnv
 > => ({
-  driverKind: SPARROW_DRIVER_KIND,
-  configSchema: SparrowSettings,
-  defaultConfig: (): SparrowSettings => DEFAULT_SPARROW_SETTINGS,
   create: Effect.fn("SparrowAdapterV2Driver.create")(
     function* (input: ProviderAdapterDriverCreateInput<SparrowSettings>) {
       const hostEnvironment = yield* HostProcess.Environment;

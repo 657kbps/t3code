@@ -1,7 +1,5 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+import { getMessages, msg, type M } from "gt-react-native";
 import {
   downloadAppRelease,
   findAppReleaseUpdate,
@@ -32,7 +30,7 @@ export type AppUpdateState =
       readonly uri?: string;
     };
 
-function failureMessage(cause: unknown, fallback: string): string {
+function failureMessage(cause: unknown, fallback: string, m: M): string {
   const message = errorDisplayMessage(cause, m);
   return message !== null && message.trim().length > 0 ? message : fallback;
 }
@@ -79,12 +77,13 @@ export class AppReleaseController {
       this.setState(update ? { status: "available", update } : { status: "current" });
     } catch (cause) {
       if (controller.signal.aborted && !timedOut) return;
+      const m = await getMessages();
       this.setState({
         status: "failed",
         update: null,
         message: timedOut
           ? m(msg("Checking for updates timed out. Try again."))
-          : failureMessage(cause, m(msg("Could not check for updates."))),
+          : failureMessage(cause, m(msg("Could not check for updates.")), m),
       });
     } finally {
       clearTimeout(timeout);
@@ -113,10 +112,11 @@ export class AppReleaseController {
       if (!controller.signal.aborted) this.setState({ status: "ready", update, uri });
     } catch (cause) {
       if (controller.signal.aborted) return;
+      const m = await getMessages();
       this.setState({
         status: "failed",
         update,
-        message: failureMessage(cause, m(msg("Could not download the update."))),
+        message: failureMessage(cause, m(msg("Could not download the update.")), m),
         ...(uri === undefined ? {} : { uri }),
       });
     } finally {
@@ -133,10 +133,11 @@ export class AppReleaseController {
       if (!controller.signal.aborted) this.setState({ status: "ready", update, uri });
     } catch (cause) {
       if (controller.signal.aborted) return;
+      const m = await getMessages();
       this.setState({
         status: "failed",
         update,
-        message: failureMessage(cause, m(msg("Could not open the Android installer."))),
+        message: failureMessage(cause, m(msg("Could not open the Android installer.")), m),
         uri,
       });
     } finally {

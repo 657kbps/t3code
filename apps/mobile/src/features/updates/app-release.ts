@@ -3,9 +3,7 @@ import {
   cliReleaseAssetUrl,
   cliReleaseChannelOf,
 } from "@t3tools/shared/cliRelease";
-import { msg } from "gt-react-native";
-
-import { m } from "../../i18n/messages";
+import { getMessages, msg } from "gt-react-native";
 import { beginForegroundHandoff } from "../../lib/foreground-handoff";
 import { findNewerReleaseVersion } from "./release-check";
 
@@ -96,6 +94,7 @@ export async function downloadAppRelease(input: {
       console.warn("[app-release] could not remove an incomplete APK", error);
     }
     if (input.signal.aborted) throw cause;
+    const m = await getMessages();
     throw new Error(m(msg("Could not download the update.")), { cause });
   }
   input.onProgress?.({
@@ -116,6 +115,7 @@ export async function openAppReleaseInstaller(uri: string): Promise<void> {
       "T3NativeControls",
     ).openFile(uri, ANDROID_PACKAGE_MIME_TYPE);
   } catch (cause) {
+    const m = await getMessages();
     throw new Error(m(msg("Could not open the Android installer.")), { cause });
   } finally {
     endHandoff();

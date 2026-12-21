@@ -21,7 +21,7 @@ import {
 } from "@t3tools/provider-sparrow/testing";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { ProviderAdapterV2RuntimePolicy } from "@t3tools/provider-core/server/ProviderAdapter";
+import { ProviderAdapterRuntimePolicy } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveSelfInvocation } from "@t3tools/shared/nodeRuntime";
@@ -38,7 +38,7 @@ import {
   decodeAcpReplayTranscript,
   makeAcpReplayCompletenessAssertion,
   makeAcpReplayRuntime,
-} from "./AcpAdapterV2.testkit.ts";
+} from "./AcpAdapter.testkit.ts";
 
 const testLayer = Layer.mergeAll(
   IdAllocator.layer,
@@ -205,7 +205,7 @@ const runSparrowScenario = Effect.fn("runSparrowScenario")(function* (input: {
     input.model,
     input.thoughtLevel ? [{ id: "thought_level", value: input.thoughtLevel }] : undefined,
   );
-  const runtimePolicy = ProviderAdapterV2RuntimePolicy.make({
+  const runtimePolicy = ProviderAdapterRuntimePolicy.make({
     runtimeMode: input.runtimeMode,
     interactionMode: "default",
     cwd: replayDir,
