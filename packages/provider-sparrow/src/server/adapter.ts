@@ -1,11 +1,9 @@
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveSelfInvocation, type SelfInvocation } from "@t3tools/shared/nodeRuntime";
-import {
-  type OrchestrationV2ProviderCapabilities,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { SparrowSettings } from "../settings.ts";
-import type * as SecureRandom from "effect/crypto/SecureRandom";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
@@ -97,7 +95,10 @@ export interface SparrowAdapterV2Options {
   readonly assertComplete?: AcpAdapterFlavor["assertComplete"];
 }
 
-function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapterFlavor {
+function makeSparrowAcpAdapterFlavor(
+  options: SparrowAdapterV2Options,
+  secureRandom: SecureRandom.SecureRandom["Service"],
+): AcpAdapterFlavor {
   const makeRuntime =
     options.makeRuntime ??
     (({ runtimePolicy: _runtimePolicy, processEnvironment, ...input }: AcpAdapterRuntimeInput) =>
@@ -105,7 +106,7 @@ function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapt
         ...input,
         settings: options.settings,
         environment: { ...options.environment, ...processEnvironment },
-      }));
+      }).pipe(Effect.provideService(SecureRandom.SecureRandom, secureRandom)));
 
   return {
     driver: SPARROW_DRIVER_KIND,
@@ -113,7 +114,8 @@ function makeSparrowAcpAdapterFlavor(options: SparrowAdapterV2Options): AcpAdapt
     capabilities: SparrowProviderCapabilitiesV2,
     clientCapabilitiesMeta: SPARROW_CLIENT_CAPABILITIES_META,
     mcpOverHttp: true,
-    makeRuntime,
+    makeRuntime: (input) =>
+      makeRuntime(input).pipe(Effect.provideService(SecureRandom.SecureRandom, secureRandom)),
     applyModelSelection: applySparrowModelSelection,
     ownedModelOptionIds: [SPARROW_THOUGHT_LEVEL_CONFIG_ID, SPARROW_PERMISSION_MODE_CONFIG_ID],
     sessionConfigForPolicy: (policy) => [
@@ -134,7 +136,7 @@ export const makeSparrowAdapterV2 = Effect.fn("makeSparrowAdapterV2")(function* 
 ) {
   return yield* makeAcpAdapter({
     instanceId: options.instanceId,
-    flavor: makeSparrowAcpAdapterFlavor(options),
+    flavor: makeSparrowAcpAdapterFlavor(options, yield* SecureRandom.SecureRandom),
     selfInvocation: options.selfInvocation,
     ...(options.nativeLogging === undefined ? {} : { nativeLogging: options.nativeLogging }),
     ...(options.testHooks === undefined ? {} : { testHooks: options.testHooks }),

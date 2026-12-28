@@ -68,7 +68,8 @@ never re-apply the fork's code on top of it. If upstream has no fix yet, keep th
   `t3 service install` and `t3 service restart` all failed and left the old service
   running. `apps/server/src/cloud/bootService.ts` boots the agent out with a plain
   `launchctl bootout` and polls `launchctl print` until the label is gone, within the stop
-  timeout. The launchd tests in `apps/server/src/cloud/bootService.test.ts` model those
+  timeout (including `LAUNCHD_RELOAD_SCRIPT`, which upstream `v0.1.18` also wrote with
+  `bootout --wait`). The launchd tests in `apps/server/src/cloud/bootService.test.ts` model those
   exit codes. When upstream merges its fix, take upstream's `bootService.ts` and tests.
 
 ## Where it meets upstream
@@ -154,7 +155,15 @@ upstream's shape and the fork's behavior:
   rather than restored. `docs/user/telemetry.md` became
   `docs/user/diagnostics-export.md`, and `docs/internals/08_product-analytics.md` is gone. A sync
   keeps these deletions: take this fork's version for the whole change instead of restoring
-  upstream's. The deletion reaches lines upstream keeps editing, so a sync conflicts beside a
+  upstream's. The deletion also covers `v0.1.18`'s tiered telemetry subsystem
+  (`telemetryTier` / `TelemetryTier`, `apps/server/src/telemetry/{HealthTelemetry,eventProjection,toolNames}.ts`,
+  `apps/server/testkit/AnalyticsFixtures.ts`, `apps/web/src/components/settings/TelemetrySettings.tsx`,
+  `apps/web/src/lib/telemetryFleet{,.logic}.ts`, `apps/web/src/lib/clientErrorReporting.ts`, and the
+  `server.setTelemetryTier` / `server.reportClientError` RPCs), while keeping
+  `apps/desktop/src/telemetry/DesktopLowPowerMode.ts` (local Linux power profile),
+  `apps/server/src/observability/{DefectReporter,EventLoopMonitor}.ts` without analytics reporting,
+  and pure `listsVendorModels` / `modelIdCandidates` helpers inlined in
+  `apps/server/src/wrapped/modelNames.ts` for Wrapped. The deletion reaches lines upstream keeps editing, so a sync conflicts beside a
   removed line rather than on a changed one: the `observability/observe` import in
   `apps/mobile/index.ts`, `withLocalTracing` and its webhook call in
   `apps/server/src/scheduledTasks/ScheduledTaskService.ts`, and the `T3CODE_TELEMETRY_ENABLED`

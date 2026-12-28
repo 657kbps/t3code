@@ -1,4 +1,4 @@
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { defineProviderClient, type ProviderIcon } from "@t3tools/provider-core/client";
 import { SparrowSettings } from "./settings.ts";
 

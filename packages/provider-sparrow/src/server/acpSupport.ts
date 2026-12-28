@@ -1,12 +1,9 @@
 import type * as EffectAcpSchema from "effect-acp/compat";
-import {
-  ProviderDriverKind,
-  type ModelSelection,
-  type ProviderApprovalOption,
-  type RuntimeMode,
-  type SelectProviderOptionDescriptor,
-  type ServerProviderRuntimeMode,
-} from "@t3tools/contracts";
+import type { SelectProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ProviderApprovalOption, RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerProviderRuntimeMode } from "@t3tools/contracts/server";
 import type { SparrowSettings } from "../settings.ts";
 import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";

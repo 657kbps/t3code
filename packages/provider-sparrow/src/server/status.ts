@@ -1,11 +1,11 @@
-import {
-  ProviderDriverKind,
-  type ServerProviderAuth,
-  type ServerProviderModel,
-  type ServerProviderSkill,
-  type ServerProviderSlashCommand,
-  type ServerProviderSubProvider,
-} from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type {
+  ServerProviderAuth,
+  ServerProviderModel,
+  ServerProviderSkill,
+  ServerProviderSlashCommand,
+  ServerProviderSubProvider,
+} from "@t3tools/contracts/server";
 import type { SparrowSettings } from "../settings.ts";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
